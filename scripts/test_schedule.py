@@ -17,8 +17,10 @@ class AvailabilityTests(unittest.TestCase):
         holiday = 'DTSTART;VALUE=DATE:20260925\nDTEND;VALUE=DATE:20260926\nSUMMARY:추석\nDESCRIPTION:공휴일\nTRANSP:TRANSPARENT'
         substitute = 'DTSTART;VALUE=DATE:20261005\nDTEND;VALUE=DATE:20261006\nSUMMARY:대체공휴일\nTRANSP:TRANSPARENT'
         data = build_schedule(calendar(), calendar(holiday, substitute), NOW)
-        self.assertEqual(len(data['busy']), 2)
-        self.assertTrue(all(e['allDay'] for e in data['busy']))
+        self.assertEqual(data['busy'], [
+            {'start': day + 'T09:00:00+09:00', 'end': day + 'T21:00:00+09:00', 'allDay': False}
+            for day in ('2026-09-25', '2026-10-05')
+        ])
         self.assertNotIn('추석', json.dumps(data, ensure_ascii=False))
         self.assertEqual(set(data['busy'][0]), {'start', 'end', 'allDay'})
 
@@ -26,6 +28,19 @@ class AvailabilityTests(unittest.TestCase):
         event = 'DTSTART;VALUE=DATE:20260925\nDTEND;VALUE=DATE:20260926'
         data = build_schedule(calendar(event), calendar(event+'\nTRANSP:TRANSPARENT'), NOW)
         self.assertEqual(len(data['busy']), 2)
+        self.assertEqual([e['allDay'] for e in data['busy']], [True, False])
+
+    def test_multi_day_holiday_uses_one_public_window_per_day(self):
+        holiday = 'DTSTART;VALUE=DATE:20260924\nDTEND;VALUE=DATE:20260927\nTRANSP:TRANSPARENT'
+        data = build_schedule(calendar(), calendar(holiday), NOW)
+        self.assertEqual([(e['start'], e['end']) for e in data['busy']], [
+            (day + 'T09:00:00+09:00', day + 'T21:00:00+09:00')
+            for day in ('2026-09-24', '2026-09-25', '2026-09-26')
+        ])
+
+    def test_timed_holiday_feed_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'all-day public holidays'):
+            build_schedule(calendar(), calendar('DTSTART:20260925T010000Z\nDTEND:20260925T020000Z'), NOW)
 
     def test_only_times_are_published_and_equal_times_are_merged(self):
         event = 'DTSTART:20260925T040000Z\nDTEND:20260925T080000Z\nSUMMARY:Private meeting\nDESCRIPTION:Confidential\nLOCATION:Private address\nATTENDEE:mailto:guest@example.com\nUID:secret'

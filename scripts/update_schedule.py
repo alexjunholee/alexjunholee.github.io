@@ -49,7 +49,7 @@ def parse_date(line):
     return datetime.strptime(value, '%Y%m%dT%H%M%S').replace(tzinfo=ZoneInfo(zone.group(1)) if zone else KST), False
 
 
-def build_availability(ical, now, *, include_transparent=False):
+def build_availability(ical, now, *, public_holidays=False):
     unfolded = re.sub(r'\r?\n[ \t]', '', ical)
     if not unfolded.startswith('BEGIN:VCALENDAR') or 'END:VCALENDAR' not in unfolded:
         raise ValueError('Invalid calendar response')
@@ -60,7 +60,7 @@ def build_availability(ical, now, *, include_transparent=False):
     timed = []
     for block in re.findall(r'BEGIN:VEVENT\r?\n(.*?)END:VEVENT', unfolded, re.S):
         lines = block.splitlines()
-        if 'STATUS:CANCELLED' in lines or ('TRANSP:TRANSPARENT' in lines and not include_transparent):
+        if 'STATUS:CANCELLED' in lines or ('TRANSP:TRANSPARENT' in lines and not public_holidays):
             continue
         if any(line.startswith('RRULE:') for line in lines):
             raise ValueError('Expected expanded public busy intervals')
@@ -69,13 +69,16 @@ def build_availability(ical, now, *, include_transparent=False):
         if not begin or not finish:
             raise ValueError('Busy interval missing start or end')
         a, all_day = parse_date(begin)
-        b, _ = parse_date(finish)
+        b, end_is_date = parse_date(finish)
         if b <= a:
             raise ValueError('Invalid busy interval')
         if b <= start or a >= end:
             continue
-        # Publish only times. Never copy names, descriptions, locations or IDs.
-        if all_day:
+        if public_holidays and not (all_day and end_is_date):
+            raise ValueError('Expected all-day public holidays')
+        # Holidays cover the entire public window. Use explicit hours so even
+        # older clients distinguish them from personal 09:00–18:00 all-day events.
+        if all_day and not public_holidays:
             busy.append({'start': a.isoformat(), 'end': b.isoformat(), 'allDay': True})
         else:
             timed.append((max(a.astimezone(KST), start), min(b.astimezone(KST), end)))
@@ -87,10 +90,7 @@ def build_availability(ical, now, *, include_transparent=False):
 
 def build_schedule(ical, holidays, now):
     data = build_availability(ical, now)
-    # Google marks holidays as transparent; this site intentionally blocks them.
-    holiday_data = build_availability(holidays, now, include_transparent=True)
-    if any(not event['allDay'] for event in holiday_data['busy']):
-        raise ValueError('Expected all-day public holidays')
+    holiday_data = build_availability(holidays, now, public_holidays=True)
     data['busy'] = sorted(data['busy'] + holiday_data['busy'], key=lambda event: event['start'])
     return data
 

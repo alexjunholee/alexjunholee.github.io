@@ -99,6 +99,19 @@ test('legacy cached times are clipped per KST day, rounded out and merged before
   await pending;
 });
 
+test('a holiday covers the evening and merges overlapping events, while personal all-day events end at 18:00', async () => {
+  const page = browser();
+  await page.start({[primary]: snapshot(undefined, {busy: [
+    {start: '2026-11-02T00:00:00+09:00', end: '2026-11-03T00:00:00+09:00', allDay: true},
+    {start: '2026-11-03T00:00:00+09:00', end: '2026-11-04T00:00:00+09:00', allDay: true},
+    {start: '2026-11-03T09:00:00+09:00', end: '2026-11-03T21:00:00+09:00', allDay: false},
+    {start: '2026-11-03T19:00:00+09:00', end: '2026-11-03T19:30:00+09:00', allDay: false},
+  ]})});
+  assert.deepEqual(events(page).map(el => el.attributes['aria-label']), [
+    '09:00부터 18:00까지 바쁨', '09:00부터 21:00까지 바쁨',
+  ]);
+});
+
 test('a valid snapshot older than six hours remains visible with its update time', async () => {
   const page = browser();
   await page.start({[primary]: snapshot('2026-11-05T09:40:00Z')});
