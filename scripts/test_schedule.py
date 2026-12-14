@@ -27,13 +27,37 @@ class AvailabilityTests(unittest.TestCase):
         data = build_schedule(calendar(event), calendar(event+'\nTRANSP:TRANSPARENT'), NOW)
         self.assertEqual(len(data['busy']), 2)
 
-    def test_only_times_are_published_and_equal_times_remain_separate(self):
+    def test_only_times_are_published_and_equal_times_are_merged(self):
         event = 'DTSTART:20260925T040000Z\nDTEND:20260925T080000Z\nSUMMARY:Private meeting\nDESCRIPTION:Confidential\nLOCATION:Private address\nATTENDEE:mailto:guest@example.com\nUID:secret'
         data = build_availability(calendar(event, event), NOW)
-        self.assertEqual(len(data['busy']), 2)
+        self.assertEqual(len(data['busy']), 1)
         self.assertEqual(set(data['busy'][0]), {'start', 'end', 'allDay'})
         for private in ('Private', 'Confidential', 'guest', 'secret'):
             self.assertNotIn(private, json.dumps(data))
+
+    def test_round_outward_and_merge_without_filling_free_half_hours(self):
+        data = build_availability(calendar(
+            'DTSTART:20260925T011000Z\nDTEND:20260925T013001Z',
+            'DTSTART:20260925T094500\nDTEND:20260925T095000',
+            'DTSTART:20260925T101500\nDTEND:20260925T102500',
+            'DTSTART:20260925T113000\nDTEND:20260925T120000',
+        ), NOW)
+        self.assertEqual([(e['start'], e['end']) for e in data['busy']], [
+            ('2026-09-25T09:30:00+09:00', '2026-09-25T11:00:00+09:00'),
+            ('2026-09-25T11:30:00+09:00', '2026-09-25T12:00:00+09:00'),
+        ])
+
+    def test_clip_per_korean_day_and_omit_nights(self):
+        data = build_availability(calendar(
+            'DTSTART:20260923T070000\nDTEND:20260923T090000',
+            'DTSTART:20260923T210000\nDTEND:20260924T090000',
+            'DTSTART:20260924T114500Z\nDTEND:20260926T000100Z',
+        ), NOW)
+        self.assertEqual([(e['start'], e['end']) for e in data['busy']], [
+            ('2026-09-24T20:30:00+09:00', '2026-09-24T21:00:00+09:00'),
+            ('2026-09-25T09:00:00+09:00', '2026-09-25T21:00:00+09:00'),
+            ('2026-09-26T09:00:00+09:00', '2026-09-26T09:30:00+09:00'),
+        ])
 
     def test_all_day_and_local_time(self):
         data = build_availability(calendar('DTSTART;VALUE=DATE:20260925\nDTEND;VALUE=DATE:20260928', 'DTSTART;TZID=Asia/Seoul:20260930T133000\nDTEND;TZID=Asia/Seoul:20260930T163000'), NOW)

@@ -80,6 +80,25 @@ function descendants(element) {
 }
 function events(page) { return descendants(page.grid).filter(el => el.className === 'schedule-event'); }
 
+test('legacy cached times are clipped per KST day, rounded out and merged before display', async () => {
+  const saved = snapshot(undefined, {busy: [
+    {start: '2026-11-03T00:29:00Z', end: '2026-11-03T00:31:00Z', allDay: false},
+    {start: '2026-11-02T07:00:00+09:00', end: '2026-11-02T09:00:00+09:00', allDay: false},
+    {start: '2026-11-02T11:49:00Z', end: '2026-11-03T00:07:00Z', allDay: false},
+    {start: '2026-11-03T10:00:00+09:00', end: '2026-11-03T10:30:00+09:00', allDay: false},
+    {start: '2026-11-03T11:10:00+09:00', end: '2026-11-03T11:11:00+09:00', allDay: false},
+    {start: '2026-11-03T21:00:00+09:00', end: '2026-11-04T08:55:00+09:00', allDay: false},
+    {start: '2026-11-05T00:00:00+09:00', end: '2026-11-06T00:00:00+09:00', allDay: true},
+  ]});
+  const page = browser({saved});
+  const pending = page.start({});
+  assert.deepEqual(events(page).map(el => el.attributes['aria-label']), [
+    '20:30부터 21:00까지 바쁨', '09:00부터 10:30까지 바쁨',
+    '11:00부터 11:30까지 바쁨', '09:00부터 18:00까지 바쁨',
+  ]);
+  await pending;
+});
+
 test('a valid snapshot older than six hours remains visible with its update time', async () => {
   const page = browser();
   await page.start({[primary]: snapshot('2026-11-05T09:40:00Z')});

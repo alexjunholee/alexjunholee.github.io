@@ -5,6 +5,11 @@ publishes only start/end times and the all-day flag, never event names, IDs,
 locations or descriptions. The snapshot covers five weeks starting on Monday
 in Asia/Seoul. A complete new file replaces the old file atomically.
 
+Timed events are limited to 09:00–21:00 in Korea on each day. Every occupied
+half hour is marked busy. Overlapping and adjacent blocks are combined before
+publication. The page applies the same rules to older snapshots and displays
+all-day events and public holidays as 09:00–18:00.
+
 The Pages workflow runs every five minutes (also on push/manual dispatch). It
 checks out the `schedule-data` branch into `_availability`, refreshes its
 `schedule.json`, and commits only that file back to `schedule-data`. The branch

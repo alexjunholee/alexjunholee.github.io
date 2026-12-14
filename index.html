@@ -3551,6 +3551,24 @@ exec .venv/bin/python arxiv_local.py</code></pre>
       var d = new Date(value + 9 * 3600000);
       return pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
     }
+    // Older cached schedules may still contain exact times and overnight events.
+    function busyForDay(events, midnight) {
+      var hour = 3600000, slot = hour / 2;
+      var opening = midnight + 9 * hour, closing = midnight + 21 * hour;
+      var blocks = [];
+      events.forEach(function(event) {
+        if (event.end <= opening || event.start >= closing) return;
+        var start = event.allDay ? opening : Math.max(opening, Math.floor(event.start / slot) * slot);
+        var end = event.allDay ? midnight + 18 * hour : Math.min(closing, Math.ceil(event.end / slot) * slot);
+        var last = blocks[blocks.length - 1];
+        if (last && start <= last.end) {
+          last.end = Math.max(last.end, end);
+        } else {
+          blocks.push({start: start, end: end});
+        }
+      });
+      return blocks;
+    }
     function validate(data) {
       if (!data || !Array.isArray(data.busy)) throw new Error('Invalid schedule');
       var generatedAt = Date.parse(data.generatedAt);
@@ -3595,12 +3613,11 @@ exec .venv/bin/python arxiv_local.py</code></pre>
             unknown.textContent = '확인 필요';
             cell.appendChild(unknown);
           }
-          var dayEvents = covered ? snapshot.busy.filter(function(event) { return event.end > start && event.start < end; }) : [];
+          var dayEvents = covered ? busyForDay(snapshot.busy, start) : [];
           dayEvents.forEach(function(event) {
             var item = document.createElement('div');
             item.className = 'schedule-event';
-            var a = event.allDay ? '09:00' : timeLabel(Math.max(event.start, start));
-            var b = event.allDay ? '18:00' : (event.end >= end ? '24:00' : timeLabel(event.end));
+            var a = timeLabel(event.start), b = timeLabel(event.end);
             item.setAttribute('aria-label', a + '부터 ' + b + '까지 바쁨');
             var first = document.createElement('span');
             first.textContent = a + ' - ';

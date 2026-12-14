@@ -1,6 +1,7 @@
 """Build a public availability file containing start/end times only."""
 import argparse
 import json
+import math
 import re
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
@@ -10,6 +11,32 @@ from zoneinfo import ZoneInfo
 PUBLIC_FEED = 'https://calendar.google.com/calendar/ical/alexjunholee%40gmail.com/public/basic.ics'
 HOLIDAY_FEED = 'https://calendar.google.com/calendar/ical/ko.south_korea.official%23holiday%40group.v.calendar.google.com/public/basic.ics'
 KST = ZoneInfo('Asia/Seoul')
+SLOT = timedelta(minutes=30)
+
+
+def public_blocks(intervals):
+    """Cover every occupied half hour in each day's 09:00–21:00 KST window."""
+    blocks = []
+    for begin, finish in intervals:
+        day = datetime.combine(begin.date(), time(), KST)
+        while day < finish:
+            opening = day + timedelta(hours=9)
+            closing = day + timedelta(hours=21)
+            a, b = max(begin, opening), min(finish, closing)
+            if a < b:
+                # Round outward. An end exactly on a boundary stays there.
+                first = math.floor((a - opening) / SLOT)
+                last = math.ceil((b - opening) / SLOT)
+                blocks.append((opening + first * SLOT, opening + last * SLOT))
+            day += timedelta(days=1)
+
+    merged = []
+    for a, b in sorted(blocks):
+        if merged and a <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(b, merged[-1][1]))
+        else:
+            merged.append((a, b))
+    return merged
 
 
 def parse_date(line):
@@ -30,6 +57,7 @@ def build_availability(ical, now, *, include_transparent=False):
     start = datetime.combine(today - timedelta(days=today.weekday()), time(), KST)
     end = start + timedelta(days=35)
     busy = []
+    timed = []
     for block in re.findall(r'BEGIN:VEVENT\r?\n(.*?)END:VEVENT', unfolded, re.S):
         lines = block.splitlines()
         if 'STATUS:CANCELLED' in lines or ('TRANSP:TRANSPARENT' in lines and not include_transparent):
@@ -47,8 +75,12 @@ def build_availability(ical, now, *, include_transparent=False):
         if b <= start or a >= end:
             continue
         # Publish only times. Never copy names, descriptions, locations or IDs.
-        item = {'start': a.isoformat(), 'end': b.isoformat(), 'allDay': all_day}
-        busy.append(item)
+        if all_day:
+            busy.append({'start': a.isoformat(), 'end': b.isoformat(), 'allDay': True})
+        else:
+            timed.append((max(a.astimezone(KST), start), min(b.astimezone(KST), end)))
+    for a, b in public_blocks(timed):
+        busy.append({'start': a.isoformat(), 'end': b.isoformat(), 'allDay': False})
     return {'generatedAt': now.isoformat(), 'windowStart': start.isoformat(), 'windowEnd': end.isoformat(),
             'busy': sorted(busy, key=lambda event: event['start'])}
 
