@@ -1221,6 +1221,47 @@ section:last-of-type { margin-bottom: 0; }
 .sprint-member-meta + .sprint-member-meta { margin-top: 4px; }
 .sprint-member-meta a { color: var(--text-muted); }
 .sprint-member-meta a:hover { color: var(--accent); }
+.sprint-member-card > div:has(.sprint-member-contact) {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.sprint-member-contact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.sprint-member-links {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.sprint-member-links a {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: #525252;
+  text-decoration: none;
+}
+.sprint-member-links a:hover,
+.sprint-member-links a:focus-visible {
+  color: var(--text-heading);
+  border-color: currentColor;
+}
+.sprint-member-links b {
+  width: 16px;
+  border-radius: 2px;
+  background: currentColor;
+  text-align: center;
+  font: bold 14px/16px Arial, sans-serif;
+}
+.sprint-member-links b span { color: var(--bg); }
 .email-raster {
   display: inline-block;
   width: auto;
@@ -2583,7 +2624,14 @@ section:last-of-type { margin-bottom: 0; }
               <div>
                 <div class="sprint-member-name">황진화 Jinhwa Hwang (26.09~)</div>
                 <div class="sprint-member-meta"><span class="sprint-member-field">Research Interest</span><br>Mapping</div>
-                <div class="sprint-member-meta"><img class="email-raster" src="assets/email-jinhwa.png" alt="Email address"></div>
+                <div class="sprint-member-meta sprint-member-contact">
+                  <img class="email-raster" src="assets/email-jinhwa.png" alt="Email address">
+                  <div class="sprint-member-links">
+                    <a href="https://www.linkedin.com/in/jinhwa-hwang-74043b422/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Jinhwa Hwang LinkedIn">
+                      <b aria-hidden="true"><span>in</span></b>
+                    </a>
+                  </div>
+                </div>
               </div>
             </article>
             <article class="sprint-member-card">
@@ -2591,7 +2639,14 @@ section:last-of-type { margin-bottom: 0; }
               <div>
                 <div class="sprint-member-name">윤채현 Chaehyun Yoon (27.03~)</div>
                 <div class="sprint-member-meta"><span class="sprint-member-field">Research Interest</span><br>Navigation</div>
-                <div class="sprint-member-meta"><img class="email-raster" src="assets/email-chaehyun.png" alt="Email address"></div>
+                <div class="sprint-member-meta sprint-member-contact">
+                  <img class="email-raster" src="assets/email-chaehyun.png" alt="Email address">
+                  <div class="sprint-member-links">
+                    <a href="https://www.linkedin.com/in/chaehyun-yoon-4a1a93399/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Chaehyun Yoon LinkedIn">
+                      <b aria-hidden="true"><span>in</span></b>
+                    </a>
+                  </div>
+                </div>
               </div>
             </article>
             <article class="sprint-member-card">
@@ -2611,7 +2666,14 @@ section:last-of-type { margin-bottom: 0; }
               <div>
                 <div class="sprint-member-name">김민서 Minseo Kim</div>
                 <div class="sprint-member-meta"><span class="sprint-member-field">Research Interest</span><br>Spatial AI</div>
-                <div class="sprint-member-meta"><img class="email-raster" src="assets/email-minseo.png" alt="Email address"></div>
+                <div class="sprint-member-meta sprint-member-contact">
+                  <img class="email-raster" src="assets/email-minseo.png" alt="Email address">
+                  <div class="sprint-member-links">
+                    <a href="https://www.linkedin.com/in/minseo-kim-873809418/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Minseo Kim LinkedIn">
+                      <b aria-hidden="true"><span>in</span></b>
+                    </a>
+                  </div>
+                </div>
               </div>
             </article>
             <article class="sprint-member-card">
@@ -2619,7 +2681,21 @@ section:last-of-type { margin-bottom: 0; }
               <div>
                 <div class="sprint-member-name">김지현 Jihyeon Kim</div>
                 <div class="sprint-member-meta"><span class="sprint-member-field">Research Interest</span><br>Navigation</div>
-                <div class="sprint-member-meta"><img class="email-raster" src="assets/email-jihyeon.png" alt="Email address"></div>
+                <div class="sprint-member-meta sprint-member-contact">
+                  <img class="email-raster" src="assets/email-jihyeon.png" alt="Email address">
+                  <div class="sprint-member-links">
+                    <a href="https://www.linkedin.com/in/jihyeon-kim-374861425/" target="_blank" rel="noopener noreferrer" title="LinkedIn" aria-label="Jihyeon Kim LinkedIn">
+                      <b aria-hidden="true"><span>in</span></b>
+                    </a>
+                    <a href="https://tomymovie.tistory.com/" target="_blank" rel="noopener noreferrer" title="Personal Homepage" aria-label="Jihyeon Kim Personal Homepage">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <ellipse cx="12" cy="12" rx="4.4" ry="10"/>
+                        <path d="M2 12H22"/>
+                      </svg>
+                    </a>
+                  </div>
+                </div>
               </div>
             </article>
             <article class="sprint-member-card">
